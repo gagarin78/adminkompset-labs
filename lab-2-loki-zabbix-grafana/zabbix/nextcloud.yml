@@ -1,0 +1,58 @@
+zabbix_export:
+  version: '6.4'
+  template_groups:
+    - uuid: a571c0d144b14fd4a87a9d9b2aa9fcd6
+      name: Templates/Applications
+  templates:
+    - uuid: a615dc391a474a9fb24bee9f0ae57e9e
+      template: Nextcloud via HTTP
+      name: Nextcloud via HTTP
+      groups:
+        - name: Templates/Applications
+      items:
+        - uuid: a987740f59d54b57a9201f2bc2dae8dc
+          name: 'Nextcloud: maintenance status'
+          type: HTTP_AGENT
+          key: nextcloud.ping
+          delay: 10s
+          value_type: TEXT
+          trends: '0'
+          url: 'http://{HOST.HOST}/status.php'
+          status_codes: '200'
+          preprocessing:
+            - type: JSONPATH
+              parameters:
+                - $.maintenance
+            - type: STR_REPLACE
+              parameters:
+                - 'false'
+                - healthy
+            - type: STR_REPLACE
+              parameters:
+                - 'true'
+                - unhealthy
+          tags:
+            - tag: component
+              value: availability
+          triggers:
+            - uuid: a904f3e66ca042a3a455bcf1c2fc5c8e
+              expression: 'last(/Nextcloud via HTTP/nextcloud.ping)="unhealthy"'
+              recovery_mode: RECOVERY_EXPRESSION
+              recovery_expression: 'last(/Nextcloud via HTTP/nextcloud.ping)="healthy"'
+              name: Nextcloud is in maintenance mode
+              priority: HIGH
+        - uuid: 5e1f4eb9d1f142adab14fb3a96737702
+          name: 'Nextcloud: health code'
+          type: DEPENDENT
+          key: nextcloud.health
+          delay: '0'
+          value_type: UNSIGNED
+          master_item:
+            key: nextcloud.ping
+          preprocessing:
+            - type: JAVASCRIPT
+              parameters:
+                - "return value === 'healthy' ? 1 : 0;"
+          tags:
+            - tag: component
+              value: availability

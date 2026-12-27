@@ -1,0 +1,24 @@
+apiVersion: 1
+datasources:
+  - name: Loki
+    uid: lab-loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: true
+  - name: Zabbix
+    uid: lab-zabbix
+    type: alexanderzobnin-zabbix-datasource
+    access: proxy
+    url: http://zabbix-web:8080/api_jsonrpc.php
+    editable: true
+    jsonData:
+      username: Admin
+      authType: userLogin
+      trends: false
+      cacheTTL: 1m
+      timeout: 30
+      dbConnectionEnable: false
+    secureJsonData:
+      password: zabbix

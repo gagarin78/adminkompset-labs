@@ -1,0 +1,173 @@
+{
+  "title": "Nextcloud — журналы Loki",
+  "uid": "nextcloud-loki",
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "version": 1,
+  "tags": [
+    "nextcloud",
+    "lab2"
+  ],
+  "refresh": "10s",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "События Nextcloud",
+      "type": "table",
+      "datasource": {
+        "type": "loki",
+        "uid": "lab-loki"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "lab-loki"
+          },
+          "editorMode": "code",
+          "queryType": "range",
+          "maxLines": 100,
+          "expr": "{job=\"nextcloud_logs\"}"
+        }
+      ],
+      "gridPos": {
+        "h": 15,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "pluginVersion": "11.2.0",
+      "description": "Логи из Loki. Поля каждой записи извлечены из исходной строки JSON.",
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "format": "json",
+            "source": "Line",
+            "replace": true,
+            "keepTime": true
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "reqId": true,
+              "time": true,
+              "user": true,
+              "userAgent": true,
+              "remoteAddr": true,
+              "version": true,
+              "exception": true,
+              "data": true
+            },
+            "indexByName": {
+              "Time": 0,
+              "level": 1,
+              "app": 2,
+              "method": 3,
+              "message": 4,
+              "url": 5
+            },
+            "renameByName": {
+              "Time": "Время",
+              "level": "Уровень",
+              "app": "Приложение",
+              "method": "Метод",
+              "message": "Сообщение",
+              "url": "Путь"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "md",
+        "sortBy": [
+          {
+            "desc": true,
+            "displayName": "Время"
+          }
+        ]
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "inspect": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Время"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 190
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Уровень"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Приложение"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 115
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Метод"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 88
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Путь"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

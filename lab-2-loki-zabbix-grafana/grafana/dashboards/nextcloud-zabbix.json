@@ -1,0 +1,220 @@
+{
+  "title": "Nextcloud — мониторинг Zabbix",
+  "uid": "nextcloud-zabbix",
+  "schemaVersion": 39,
+  "timezone": "browser",
+  "version": 1,
+  "tags": [
+    "nextcloud",
+    "lab2"
+  ],
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Состояние Nextcloud",
+      "type": "stat",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "lab-zabbix"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "lab-zabbix"
+          },
+          "queryType": "0",
+          "schema": 12,
+          "group": {
+            "filter": "Applications"
+          },
+          "host": {
+            "filter": "Nextcloud"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "Nextcloud: health code"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "functions": [],
+          "resultFormat": "time_series",
+          "options": {
+            "showDisabledItems": false,
+            "disableDataAlignment": true,
+            "useZabbixValueMapping": false
+          },
+          "table": {
+            "skipEmptyValues": false
+          },
+          "tags": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "pluginVersion": "11.2.0",
+      "description": "Zabbix проверяет /status.php каждые 10 секунд. 1 = healthy, 0 = maintenance.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "MAINTENANCE",
+                  "color": "red",
+                  "index": 0
+                },
+                "1": {
+                  "text": "HEALTHY",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "Нет данных"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background_solid",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "textMode": "value",
+        "wideLayout": true,
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "История состояния (0 / 1)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "lab-zabbix"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "alexanderzobnin-zabbix-datasource",
+            "uid": "lab-zabbix"
+          },
+          "queryType": "0",
+          "schema": 12,
+          "group": {
+            "filter": "Applications"
+          },
+          "host": {
+            "filter": "Nextcloud"
+          },
+          "application": {
+            "filter": ""
+          },
+          "itemTag": {
+            "filter": ""
+          },
+          "item": {
+            "filter": "Nextcloud: health code"
+          },
+          "macro": {
+            "filter": ""
+          },
+          "functions": [],
+          "resultFormat": "time_series",
+          "options": {
+            "showDisabledItems": false,
+            "disableDataAlignment": true,
+            "useZabbixValueMapping": false
+          },
+          "table": {
+            "skipEmptyValues": false
+          },
+          "tags": {
+            "filter": ""
+          },
+          "trigger": {
+            "filter": ""
+          }
+        }
+      ],
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 7
+      },
+      "pluginVersion": "11.2.0",
+      "description": "История численного значения зависимого элемента Zabbix.",
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "custom": {
+            "lineInterpolation": "stepAfter",
+            "lineWidth": 2,
+            "fillOpacity": 14,
+            "showPoints": "auto"
+          }
+        },
+        "overrides": []
+      }
+    }
+  ]
+}

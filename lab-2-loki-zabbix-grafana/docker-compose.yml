@@ -1,0 +1,94 @@
+name: lab2-observability
+services:
+  nextcloud:
+    image: nextcloud:29.0.6
+    restart: unless-stopped
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: labadmin
+      NEXTCLOUD_ADMIN_PASSWORD: lab-nextcloud-demo
+      NEXTCLOUD_TRUSTED_DOMAINS: 'nextcloud 127.0.0.1 localhost'
+    ports: ['127.0.0.1:8081:80']
+    volumes:
+      - nc-html:/var/www/html
+      - nc-data:/var/www/html/data
+  loki:
+    image: grafana/loki:2.9.0
+    restart: unless-stopped
+    command: ['-config.file=/etc/loki/local-config.yaml']
+    ports: ['127.0.0.1:3100:3100']
+    volumes:
+      - loki-data:/tmp/loki
+  promtail:
+    image: grafana/promtail:2.9.0
+    restart: unless-stopped
+    command: ['-config.file=/etc/promtail/config.yml']
+    depends_on: [loki, nextcloud]
+    ports: ['127.0.0.1:9080:9080']
+    volumes:
+      - nc-data:/var/nextcloud-data:ro
+      - promtail-state:/var/lib/promtail
+      - ./promtail_config.yml:/etc/promtail/config.yml:ro
+  postgres-zabbix:
+    image: postgres:15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: lab-zabbix-db-demo
+      POSTGRES_DB: zabbix
+    volumes:
+      - zabbix-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U zabbix -d zabbix']
+      interval: 5s
+      retries: 12
+      start_period: 5s
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:ubuntu-6.4-latest
+    restart: unless-stopped
+    depends_on:
+      postgres-zabbix:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: postgres-zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: lab-zabbix-db-demo
+      POSTGRES_DB: zabbix
+      ZBX_CACHESIZE: 32M
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:ubuntu-6.4-latest
+    restart: unless-stopped
+    depends_on: [zabbix-server]
+    environment:
+      DB_SERVER_HOST: postgres-zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: lab-zabbix-db-demo
+      POSTGRES_DB: zabbix
+      ZBX_SERVER_HOST: zabbix-server
+      PHP_TZ: UTC
+    ports: ['127.0.0.1:8082:8080']
+  grafana:
+    image: grafana/grafana:11.6.10
+    restart: unless-stopped
+    depends_on: [loki, zabbix-web]
+    environment:
+      GF_SECURITY_ADMIN_USER: labadmin
+      GF_SECURITY_ADMIN_PASSWORD: lab-grafana-demo
+      GF_INSTALL_PLUGINS: 'alexanderzobnin-zabbix-app 6.1.0'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+    ports: ['127.0.0.1:3002:3000']
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/provisioning/plugins:/etc/grafana/provisioning/plugins:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+volumes:
+  nc-html:
+  nc-data:
+  loki-data:
+  promtail-state:
+  zabbix-db:
+  grafana-data:
