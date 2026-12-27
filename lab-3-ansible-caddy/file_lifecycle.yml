@@ -1,0 +1,62 @@
+---
+- name: Проверить жизненный цикл учебного файла
+  hosts: my_servers
+  gather_facts: false
+  vars:
+    original_content: test_file_content
+    updated_content: updated_by_ansible
+  tasks:
+    - name: Выделить уникальный временный путь
+      ansible.builtin.tempfile:
+        state: file
+        prefix: ansible-lab3-
+      register: lab_file
+
+    - name: Создать, проверить и изменить содержимое
+      block:
+        - name: Записать исходный текст
+          ansible.builtin.copy:
+            dest: "{{ lab_file.path }}"
+            content: "{{ original_content }}\n"
+            mode: '0600'
+
+        - name: Прочитать исходный текст
+          ansible.builtin.slurp:
+            src: "{{ lab_file.path }}"
+          register: first_read
+
+        - name: Проверить исходное содержимое
+          ansible.builtin.assert:
+            that: first_read.content | b64decode | trim == original_content
+            success_msg: "Исходное значение прочитано: {{ first_read.content | b64decode | trim }}"
+
+        - name: Заменить текст перед удалением
+          ansible.builtin.copy:
+            dest: "{{ lab_file.path }}"
+            content: "{{ updated_content }}\n"
+            mode: '0600'
+
+        - name: Прочитать изменённый текст
+          ansible.builtin.slurp:
+            src: "{{ lab_file.path }}"
+          register: second_read
+
+        - name: Проверить замену содержимого
+          ansible.builtin.assert:
+            that: second_read.content | b64decode | trim == updated_content
+            success_msg: "Изменённое значение прочитано: {{ second_read.content | b64decode | trim }}"
+      always:
+        - name: Удалить только созданный учебный файл
+          ansible.builtin.file:
+            path: "{{ lab_file.path }}"
+            state: absent
+
+    - name: Проверить состояние пути после удаления
+      ansible.builtin.stat:
+        path: "{{ lab_file.path }}"
+      register: after_removal
+
+    - name: Подтвердить удаление
+      ansible.builtin.assert:
+        that: not after_removal.stat.exists
+        success_msg: "Учебный файл удалён: {{ lab_file.path }}"

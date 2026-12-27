@@ -1,0 +1,35 @@
+{
+	http_port {{ caddy_http_port }}
+	https_port {{ caddy_https_port }}
+	auto_https disable_redirects
+	skip_install_trust
+}
+
+http://{{ caddy_domain }}:{{ caddy_http_port }} {
+	redir https://{{ caddy_domain }}:{{ caddy_https_port }}{uri} 308
+}
+
+https://{{ caddy_domain }}:{{ caddy_https_port }} {
+	tls internal
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy {{ caddy_referrer_policy }}
+		X-Lab-Deployment ansible-caddy
+	}
+
+	handle /healthz {
+		header Content-Type application/json
+		respond `{"status":"ok","service":"caddy"}` 200
+	}
+
+	handle {
+		root * {{ caddy_document_root }}
+		file_server
+	}
+
+	log {
+		output file {{ caddy_access_log }}
+		format json
+		level {{ caddy_log_level }}
+	}
+}

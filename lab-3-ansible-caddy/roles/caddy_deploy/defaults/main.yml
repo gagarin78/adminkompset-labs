@@ -1,0 +1,10 @@
+---
+caddy_domain: localhost
+caddy_http_port: 8080
+caddy_https_port: 8443
+caddy_document_root: /srv/caddy-lab
+caddy_access_log: /var/log/caddy-lab/access.log
+caddy_log_level: INFO
+caddy_referrer_policy: no-referrer
+caddy_keyring: /etc/apt/keyrings/caddy-stable.asc
+caddy_repo_url: https://dl.cloudsmith.io/public/caddy/stable/deb/debian

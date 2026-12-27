@@ -1,0 +1,15 @@
+---
+- name: Прочитать обновлённые определения служб
+  ansible.builtin.command: supervisorctl reread
+  changed_when: true
+  listen: Применить настройки Supervisor
+
+- name: Запустить службы с обновлёнными определениями
+  ansible.builtin.command: supervisorctl update
+  changed_when: true
+  listen: Применить настройки Supervisor
+
+- name: Перезагрузить конфигурацию Caddy
+  ansible.builtin.command: /usr/bin/caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+  when: caddy_previous_state.rc == 0 and not caddy_supervisor_config.changed
+  changed_when: true

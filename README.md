@@ -8,6 +8,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | HA Postgres Cluster (ЛР № 3 по методичке) | PostgreSQL 15, Patroni, ZooKeeper, HAProxy 3.0, Docker Compose | Проверка синхронной репликации, остановка лидера и автоматическая синхронизация после его возврата | [Отчёт PDF](<lab-1-ha-postgres/Отчёт — HA Postgres Cluster.pdf>) · [Файлы работы](lab-1-ha-postgres/) |
 | 2 | Loki + Zabbix + Grafana (ЛР № 1 по методичке) | Nextcloud, Promtail, Loki, Zabbix 6.4, Grafana 11.6 | Сбор журналов, срабатывание и закрытие проблемы при обслуживании, два дашборда | [Отчёт PDF](<lab-2-loki-zabbix-grafana/Отчёт — Loki Zabbix Grafana.pdf>) · [Файлы работы](lab-2-loki-zabbix-grafana/) |
+| 3 | Ansible + Caddy (ЛР № 2 по методичке) | Ansible Core, Caddy, Jinja2, Debian 12 | Вариант 2а. Плейбук для работы с файлом, собственная HTTPS-страница и расширенный Caddyfile | [Отчёт PDF](<lab-3-ansible-caddy/Отчёт — Ansible и Caddy.pdf>) · [Файлы работы](lab-3-ansible-caddy/) |
 
 ## HA Postgres Cluster
 
@@ -24,3 +25,11 @@
 - [Настройка, запуск и проверка стенда](lab-2-loki-zabbix-grafana/README.md)
 - [Отчёт Word](<lab-2-loki-zabbix-grafana/Отчёт — Loki Zabbix Grafana.docx>)
 - [Скриншоты эксперимента](lab-2-loki-zabbix-grafana/screenshots/)
+
+## Ansible + Caddy
+
+Плейбук проверил создание, изменение и удаление файла. Роль развернула собственную страницу с HTTPS и JSON-журналом. Изменение заголовка применилось через `caddy reload` с тем же PID. Повторный запуск роли дал `changed=0` и `failed=0`.
+
+- [Настройка, запуск и проверка стенда](lab-3-ansible-caddy/README.md)
+- [Отчёт Word](<lab-3-ansible-caddy/Отчёт — Ansible и Caddy.docx>)
+- [Скриншоты эксперимента](lab-3-ansible-caddy/screenshots/)

@@ -1,0 +1,111 @@
+---
+- name: Создать каталог ключей APT
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Установить открытый ключ репозитория в формате ASCII
+  ansible.builtin.get_url:
+    url: https://dl.cloudsmith.io/public/caddy/stable/gpg.key
+    dest: "{{ caddy_keyring }}"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Добавить источник APT с отдельным ключом signed-by
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by={{ caddy_keyring }}] {{ caddy_repo_url }} any-version main"
+    filename: caddy-stable
+    state: present
+    update_cache: true
+
+- name: Установить пакет Caddy через APT
+  ansible.builtin.apt:
+    name: caddy
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    policy_rc_d: 101
+    lock_timeout: 60
+
+- name: Подготовить каталог данных и журналов Caddy
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: caddy
+    group: caddy
+    mode: '0750'
+  loop:
+    - /var/lib/caddy
+    - "{{ caddy_access_log | dirname }}"
+
+- name: Задать владельца файла журнала до проверки Caddyfile
+  ansible.builtin.file:
+    path: "{{ caddy_access_log }}"
+    state: touch
+    owner: caddy
+    group: caddy
+    mode: '0600'
+    access_time: preserve
+    modification_time: preserve
+
+- name: Подготовить каталог сайта
+  ansible.builtin.file:
+    path: "{{ caddy_document_root }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Развернуть собственную главную страницу
+  ansible.builtin.copy:
+    src: index.html
+    dest: "{{ caddy_document_root }}/index.html"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Проверить состояние Caddy до применения конфигурации
+  ansible.builtin.command: supervisorctl status caddy-lab
+  register: caddy_previous_state
+  changed_when: false
+  failed_when: caddy_previous_state.rc not in [0, 3, 4]
+
+- name: Сформировать и проверить Caddyfile из Jinja2
+  ansible.builtin.template:
+    src: Caddyfile.j2
+    dest: /etc/caddy/Caddyfile
+    owner: root
+    group: caddy
+    mode: '0644'
+    validate: /usr/bin/caddy validate --config %s --adapter caddyfile
+  notify: Перезагрузить конфигурацию Caddy
+
+- name: Зарегистрировать службу Caddy в Supervisor
+  ansible.builtin.template:
+    src: supervisor.conf.j2
+    dest: /etc/supervisor/conf.d/caddy-lab.conf
+    owner: root
+    group: root
+    mode: '0644'
+  register: caddy_supervisor_config
+  notify: Применить настройки Supervisor
+
+- name: Применить обработчики перед проверкой службы
+  ansible.builtin.meta: flush_handlers
+
+- name: Запустить остановленный экземпляр Caddy
+  ansible.builtin.command: supervisorctl start caddy-lab
+  when: caddy_previous_state.rc != 0 and not caddy_supervisor_config.changed
+  changed_when: true
+
+- name: Дождаться запущенного процесса Caddy
+  ansible.builtin.command: supervisorctl status caddy-lab
+  register: caddy_status
+  until: caddy_status.rc == 0 and 'RUNNING' in caddy_status.stdout
+  retries: 10
+  delay: 1
+  changed_when: false

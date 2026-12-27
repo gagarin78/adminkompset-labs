@@ -1,0 +1,15 @@
+name: lab3-ansible-caddy
+services:
+  debian:
+    build: .
+    image: lab3-ansible-debian:local
+    init: true
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:8083:8080'
+      - '127.0.0.1:8443:8443'
+    volumes:
+      - .:/workspace:ro
+      - caddy-data:/var/lib/caddy
+volumes:
+  caddy-data:

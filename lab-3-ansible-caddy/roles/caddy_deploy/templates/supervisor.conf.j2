@@ -1,0 +1,12 @@
+[program:caddy-lab]
+command=/usr/bin/caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+directory=/var/lib/caddy
+user=caddy
+environment=HOME="/var/lib/caddy",XDG_DATA_HOME="/var/lib/caddy/.local/share",XDG_CONFIG_HOME="/var/lib/caddy/.config"
+autostart=true
+autorestart=true
+stopsignal=TERM
+stdout_logfile=/var/log/caddy-lab/supervisor.stdout.log
+stderr_logfile=/var/log/caddy-lab/supervisor.stderr.log
+stdout_logfile_maxbytes=2MB
+stderr_logfile_maxbytes=2MB
