@@ -1,0 +1,45 @@
+services:
+  zoo:
+    image: confluentinc/cp-zookeeper:7.7.1
+    hostname: zoo
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zoo-data:/var/lib/zookeeper/data
+      - zoo-log:/var/lib/zookeeper/log
+  pg-master:
+    build: .
+    image: lab-postgres-patroni:local
+    hostname: pg-master
+    restart: unless-stopped
+    depends_on: [zoo]
+    ports: ['127.0.0.1:5433:5432']
+    expose: ['8008']
+    volumes:
+      - pg-master:/var/lib/postgresql/data
+    command: [patroni, /postgres0.yml]
+  pg-slave:
+    image: lab-postgres-patroni:local
+    build: .
+    hostname: pg-slave
+    restart: unless-stopped
+    depends_on: [zoo]
+    ports: ['127.0.0.1:5434:5432']
+    expose: ['8008']
+    volumes:
+      - pg-slave:/var/lib/postgresql/data
+    command: [patroni, /postgres1.yml]
+  haproxy:
+    image: haproxy:3.0
+    restart: unless-stopped
+    depends_on: [pg-master, pg-slave]
+    ports: ['127.0.0.1:5435:5432', '127.0.0.1:7001:7000']
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+volumes:
+  pg-master:
+  pg-slave:
+  zoo-data:
+  zoo-log:
